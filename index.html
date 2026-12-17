@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subscription Autopsy — True Cost &amp; 10-Year Opportunity Ledger</title>
+  <meta name="description" content="Zero-login personal subscription burn-rate, life-hours worked, and 10-year compound opportunity cost analyzer. 100% private in localStorage." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Top Editorial Masthead -->
+    <header class="masthead">
+      <div class="masthead-bar">
+        <span class="masthead-meta">THE PERSONAL LEDGER &middot; ZERO-LOGIN AUDIT</span>
+        <span class="privacy-pill" title="All data is stored exclusively in your browser localStorage. Zero network calls.">
+          <span class="privacy-dot" aria-hidden="true"></span>
+          100% LOCAL &middot; NO BANK LINKING
+        </span>
+      </div>
+
+      <div class="masthead-main">
+        <div class="masthead-brand">
+          <h1 class="masthead-title">Subscription <em>Autopsy</em></h1>
+          <p class="masthead-subtitle">
+            Dissect silent monthly burn, see how many hours of your life each subscription costs, and expose 10-year compounded opportunity loss.
+          </p>
+        </div>
+
+        <div class="masthead-controls">
+          <div class="control-group">
+            <label for="currencySelect" class="control-label">Currency</label>
+            <select id="currencySelect" class="select-input" aria-label="Select currency">
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="BDT">BDT (৳)</option>
+              <option value="INR">INR (₹)</option>
+              <option value="CAD">CAD (C$)</option>
+              <option value="AUD">AUD (A$)</option>
+            </select>
+          </div>
+
+          <div class="action-cluster">
+            <button type="button" id="btnLoadDemo" class="btn btn-ghost" title="Load realistic sample subscriptions">
+              Load Demo
+            </button>
+            <button type="button" id="btnClearAll" class="btn btn-danger-outline" title="Clear all subscriptions and start fresh">
+              Clear &amp; Start Fresh
+            </button>
+            <div class="dropdown" id="exportDropdown">
+              <button type="button" id="btnExportToggle" class="btn btn-ink" aria-haspopup="true" aria-expanded="false">
+                Export / Backup &#9662;
+              </button>
+              <div class="dropdown-menu" id="exportMenu" role="menu">
+                <button type="button" class="dropdown-item" id="btnExportJSON" role="menuitem">
+                  <strong>Export JSON Backup</strong>
+                  <span>Full ledger + assumptions</span>
+                </button>
+                <button type="button" class="dropdown-item" id="btnImportJSONTrigger" role="menuitem">
+                  <strong>Import JSON Backup</strong>
+                  <span>Restore from saved file</span>
+                </button>
+                <div class="dropdown-divider"></div>
+                <button type="button" class="dropdown-item" id="btnExportCSV" role="menuitem">
+                  <strong>Export CSV Spreadsheet</strong>
+                  <span>Excel &amp; Google Sheets ready</span>
+                </button>
+                <button type="button" class="dropdown-item" id="btnExportMD" role="menuitem">
+                  <strong>Markdown Autopsy Report</strong>
+                  <span>Preview, copy, or download .md</span>
+                </button>
+              </div>
+              <input type="file" id="importFileInput" accept="application/json,.json" hidden />
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Demo Banner (visible when using default demo data) -->
+    <div id="demoNotice" class="demo-notice" hidden>
+      <div class="demo-notice-text">
+        <span class="badge-pill badge-ochre">DEMO LEDGER</span>
+        <span>You are viewing a realistic sample stack (~<strong id="demoSampleTotal">$220/mo</strong>). Toggle any switch below to simulate canceling, or wipe it to enter your own.</span>
+      </div>
+      <button type="button" id="btnDismissDemo" class="btn btn-sm btn-danger-solid">Clear &amp; Start Fresh</button>
+    </div>
+
+    <!-- 4 Shock-Value KPI Cards -->
+    <section class="kpi-grid" aria-label="True Cost Summary Metrics">
+      <!-- KPI 1: Monthly & Daily Burn -->
+      <article class="kpi-card kpi-burn">
+        <div class="kpi-header">
+          <span class="kpi-eyebrow">01 &middot; ACTIVE MONTHLY BURN</span>
+          <span class="kpi-chip" id="kpiActiveCount">0 active</span>
+        </div>
+        <div class="kpi-value tabular-nums" id="kpiMonthlyBurn">$0.00</div>
+        <div class="kpi-sub tabular-nums">
+          <span id="kpiDailyBurn">$0.00 / day</span>
+          <span class="sep">&middot;</span>
+          <span id="kpiWeeklyBurn">$0.00 / wk</span>
+        </div>
+      </article>
+
+      <!-- KPI 2: Yearly Total -->
+      <article class="kpi-card kpi-yearly">
+        <div class="kpi-header">
+          <span class="kpi-eyebrow">02 &middot; YEARLY TOTAL</span>
+          <span class="kpi-chip kpi-chip-muted" id="kpiLargestChip">Top: —</span>
+        </div>
+        <div class="kpi-value tabular-nums" id="kpiYearlyTotal">$0.00</div>
+        <div class="kpi-sub tabular-nums" id="kpiYearlyNote">
+          Recurring cash leaving every 12 months
+        </div>
+      </article>
+
+      <!-- KPI 3: Life Hours Worked / Year -->
+      <article class="kpi-card kpi-hours">
+        <div class="kpi-header">
+          <span class="kpi-eyebrow">03 &middot; LIFE HOURS WORKED / YR</span>
+          <span class="kpi-chip kpi-chip-warm" id="kpiWorkdays">0.0 workdays</span>
+        </div>
+        <div class="kpi-value tabular-nums" id="kpiLifeHours">0.0 hrs</div>
+        <div class="kpi-control-row">
+          <label for="hourlyRateInput" class="slider-label">After-tax hourly rate:</label>
+          <div class="inline-number">
+            <span class="currency-prefix" id="hourlyCurrencyPrefix">$</span>
+            <input type="number" id="hourlyRateInput" min="1" max="10000" step="1" value="35" class="mini-num-input tabular-nums" aria-label="After-tax hourly rate" />
+            <span class="unit-suffix">/hr</span>
+          </div>
+        </div>
+        <input type="range" id="hourlyRateSlider" min="5" max="250" step="1" value="35" class="editorial-slider" aria-label="After-tax hourly rate slider" />
+      </article>
+
+      <!-- KPI 4: 10-Year Compound Opportunity Cost -->
+      <article class="kpi-card kpi-compound">
+        <div class="kpi-header">
+          <span class="kpi-eyebrow">04 &middot; 10-YR OPPORTUNITY COST</span>
+          <span class="kpi-chip kpi-chip-crimson" id="kpiReturnBadge">7.0% APY</span>
+        </div>
+        <div class="kpi-value kpi-value-crimson tabular-nums" id="kpiTenYearCost">$0</div>
+        <div class="kpi-sub tabular-nums" id="kpiCompoundBreakdown">
+          Principal $0 + $0 lost compounding
+        </div>
+        <div class="kpi-control-row">
+          <label for="returnRateSlider" class="slider-label">Expected annual return:</label>
+          <span class="slider-readout tabular-nums" id="returnRateReadout">7.0%</span>
+        </div>
+        <input type="range" id="returnRateSlider" min="0" max="15" step="0.5" value="7" class="editorial-slider editorial-slider-crimson" aria-label="Expected annual return percentage" />
+      </article>
+    </section>
+
+    <!-- What-If Cancel Simulator Banner -->
+    <section id="whatIfBanner" class="whatif-banner is-idle" aria-live="polite">
+      <div class="whatif-idle-state" id="whatIfIdle">
+        <div class="whatif-idle-icon" aria-hidden="true">&#9986;</div>
+        <div>
+          <strong>What-If Cancel Simulator Ready</strong>
+          <p>Toggle the green switch next to any subscription below to strike it out and immediately calculate the yearly cash, life hours, and 10-year wealth you unlock.</p>
+        </div>
+      </div>
+
+      <div class="whatif-active-state" id="whatIfActive" hidden>
+        <div class="whatif-title-block">
+          <span class="whatif-eyebrow">POTENTIAL SAVINGS UNLOCKED</span>
+          <h2 class="whatif-headline">
+            Cutting <span id="whatIfCutCount">0</span> subscription<span id="whatIfCutPlural">s</span> reclaims:
+          </h2>
+        </div>
+
+        <div class="whatif-metrics tabular-nums">
+          <div class="whatif-metric">
+            <span class="whatif-metric-label">Monthly Freed</span>
+            <strong class="whatif-metric-val" id="whatIfMonthly">$0.00</strong>
+          </div>
+          <div class="whatif-metric">
+            <span class="whatif-metric-label">Yearly Cash Saved</span>
+            <strong class="whatif-metric-val" id="whatIfYearly">$0.00</strong>
+          </div>
+          <div class="whatif-metric">
+            <span class="whatif-metric-label">Life Reclaimed / Yr</span>
+            <strong class="whatif-metric-val" id="whatIfHours">0.0 hrs</strong>
+          </div>
+          <div class="whatif-metric whatif-metric-highlight">
+            <span class="whatif-metric-label">10-Year Wealth Gained</span>
+            <strong class="whatif-metric-val" id="whatIfTenYear">$0</strong>
+          </div>
+        </div>
+
+        <div class="whatif-actions">
+          <button type="button" id="btnResetWhatIf" class="btn btn-sm btn-emerald-outline">Keep All Active</button>
+          <button type="button" id="btnPurgeCut" class="btn btn-sm btn-emerald-solid">Delete Cut Items</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Editorial Workspace -->
+    <main class="workspace-grid">
+      <!-- Left Primary Column: Presets + Custom Form + Subscription Ledger -->
+      <div class="primary-column">
+        <!-- Quick-Add Popular Presets -->
+        <section class="panel presets-panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Quick-Add Popular Subscriptions</h2>
+              <p class="panel-subtitle">Click any preset to add instantly, or customize any entry in the ledger.</p>
+            </div>
+            <div class="presets-tools">
+              <input type="search" id="presetSearch" class="text-input text-input-sm" placeholder="Filter 32+ presets..." aria-label="Filter presets" />
+              <button type="button" id="btnTogglePresets" class="btn btn-sm btn-ghost" aria-expanded="true">Collapse</button>
+            </div>
+          </div>
+
+          <div id="presetsBody">
+            <div class="category-pills" id="presetCategoryTabs" role="tablist" aria-label="Preset categories"></div>
+            <div class="presets-grid" id="presetsGrid"></div>
+          </div>
+        </section>
+
+        <!-- Custom Subscription Form -->
+        <section class="panel form-panel" id="formPanel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title" id="formPanelTitle">Add Custom Subscription</h2>
+              <p class="panel-subtitle">Track any recurring bill — gym, SaaS, domain, cloud box, or streaming.</p>
+            </div>
+            <button type="button" id="btnCancelEdit" class="btn btn-sm btn-ghost" hidden>Cancel Edit</button>
+          </div>
+
+          <form id="subForm" class="sub-form" novalidate>
+            <input type="hidden" id="subEditId" value="" />
+            <div class="form-grid">
+              <div class="field field-span-2">
+                <label for="subName" class="field-label">Subscription Name *</label>
+                <input type="text" id="subName" class="text-input" placeholder="e.g., Linear Plus, Local Gym, Vercel Pro" required maxlength="60" />
+              </div>
+
+              <div class="field">
+                <label for="subCost" class="field-label">Cost (<span id="formCurrencyCode">USD</span>) *</label>
+                <input type="number" id="subCost" class="text-input tabular-nums" placeholder="19.99" min="0.01" step="0.01" required />
+              </div>
+
+              <div class="field">
+                <label for="subCycle" class="field-label">Billing Cycle</label>
+                <select id="subCycle" class="select-input">
+                  <option value="monthly">Monthly</option>
+                  <option value="yearly">Yearly</option>
+                  <option value="quarterly">Quarterly</option>
+                  <option value="weekly">Weekly</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="subCategory" class="field-label">Category</label>
+                <select id="subCategory" class="select-input">
+                  <option value="AI & Dev">AI &amp; Dev</option>
+                  <option value="Streaming">Streaming</option>
+                  <option value="Productivity">Productivity</option>
+                  <option value="Cloud & Infra">Cloud &amp; Infra</option>
+                  <option value="Health & Lifestyle">Health &amp; Lifestyle</option>
+                  <option value="News & Audio">News &amp; Audio</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="subRenewalDay" class="field-label">Renewal Day (1–31)</label>
+                <input type="number" id="subRenewalDay" class="text-input tabular-nums" min="1" max="31" value="15" />
+              </div>
+
+              <div class="field" id="renewalMonthField">
+                <label for="subRenewalMonth" class="field-label">Renewal Month</label>
+                <select id="subRenewalMonth" class="select-input">
+                  <option value="1">January</option>
+                  <option value="2">February</option>
+                  <option value="3">March</option>
+                  <option value="4">April</option>
+                  <option value="5">May</option>
+                  <option value="6">June</option>
+                  <option value="7">July</option>
+                  <option value="8">August</option>
+                  <option value="9">September</option>
+                  <option value="10">October</option>
+                  <option value="11">November</option>
+                  <option value="12">December</option>
+                </select>
+              </div>
+
+              <div class="field field-span-2">
+                <label for="subNote" class="field-label">Trial / Cancel Reminder Note</label>
+                <input type="text" id="subNote" class="text-input" placeholder="e.g., Cancel before annual renewal or downgrade to free tier" maxlength="100" />
+              </div>
+            </div>
+
+            <div class="form-footer">
+              <span class="form-preview tabular-nums" id="formImpactPreview">Enter a cost to preview its 10-year impact.</span>
+              <button type="submit" id="btnSubmitSub" class="btn btn-ink">Add to Autopsy Ledger</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Subscription Ledger -->
+        <section class="panel ledger-panel">
+          <div class="panel-head ledger-head">
+            <div>
+              <h2 class="panel-title">The Subscription Ledger</h2>
+              <p class="panel-subtitle" id="ledgerMeta">Toggle switches to test what-if cancellations.</p>
+            </div>
+
+            <div class="ledger-filters">
+              <input type="search" id="ledgerSearch" class="text-input text-input-sm" placeholder="Search ledger..." aria-label="Search subscriptions" />
+              <select id="ledgerCategoryFilter" class="select-input select-input-sm" aria-label="Filter by category">
+                <option value="ALL">All Categories</option>
+                <option value="AI & Dev">AI &amp; Dev</option>
+                <option value="Streaming">Streaming</option>
+                <option value="Productivity">Productivity</option>
+                <option value="Cloud & Infra">Cloud &amp; Infra</option>
+                <option value="Health & Lifestyle">Health &amp; Lifestyle</option>
+                <option value="News & Audio">News &amp; Audio</option>
+                <option value="Other">Other</option>
+              </select>
+              <select id="ledgerSort" class="select-input select-input-sm" aria-label="Sort subscriptions">
+                <option value="cost-desc">Cost: High &rarr; Low</option>
+                <option value="cost-asc">Cost: Low &rarr; High</option>
+                <option value="renewal-asc">Next Renewal Soonest</option>
+                <option value="name-asc">Name A &rarr; Z</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="ledgerList" class="ledger-list"></div>
+        </section>
+      </div>
+
+      <!-- Right Analytics Column: SVG Donut + 12-Month Bar Chart + Upcoming Renewals -->
+      <aside class="analytics-column">
+        <!-- Category Breakdown Donut Chart -->
+        <section class="panel chart-panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Category Breakdown</h2>
+              <p class="panel-subtitle">Hover slices to inspect annual share; click to filter ledger.</p>
+            </div>
+            <button type="button" id="btnResetCategoryFilter" class="btn btn-xs btn-ghost" hidden>Clear Filter</button>
+          </div>
+
+          <div class="donut-layout">
+            <div class="donut-stage" id="donutStage">
+              <svg id="donutSvg" viewBox="0 0 240 240" class="donut-svg" role="img" aria-label="Category spending donut chart"></svg>
+              <div class="donut-center" id="donutCenter">
+                <span class="donut-center-label" id="donutCenterLabel">Active / Yr</span>
+                <strong class="donut-center-value tabular-nums" id="donutCenterValue">$0</strong>
+                <span class="donut-center-sub tabular-nums" id="donutCenterSub">100%</span>
+              </div>
+            </div>
+            <ul class="donut-legend" id="donutLegend"></ul>
+          </div>
+        </section>
+
+        <!-- 12-Month Renewal Cashflow Bar Chart -->
+        <section class="panel chart-panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">12-Month Cashflow Spikes</h2>
+              <p class="panel-subtitle">Highlights months where quarterly &amp; annual renewals hit.</p>
+            </div>
+            <span class="spike-legend-pill">
+              <span class="spike-dot"></span> Spike month
+            </span>
+          </div>
+
+          <div class="bar-chart-wrap">
+            <div id="cashflowTooltip" class="chart-tooltip" hidden></div>
+            <svg id="cashflowSvg" viewBox="0 0 420 210" class="cashflow-svg" role="img" aria-label="12-month renewal cashflow bar chart"></svg>
+          </div>
+          <div class="cashflow-footnote tabular-nums" id="cashflowFootnote"></div>
+        </section>
+
+        <!-- Upcoming Renewals Timeline -->
+        <section class="panel timeline-panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Upcoming Renewals</h2>
+              <p class="panel-subtitle">Sorted chronologically by next charge date.</p>
+            </div>
+          </div>
+          <ol class="renewal-timeline" id="renewalTimeline"></ol>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Editorial Footer -->
+    <footer class="site-footer">
+      <div>
+        <strong>Subscription Autopsy</strong> &middot; Pure client-side ledger. Zero telemetry, zero external requests.
+      </div>
+      <div class="footer-note">
+        10-year projections compound monthly using <code>FV = P &times; [((1 + r/12)<sup>120</sup> &minus; 1) / (r/12)]</code>.
+      </div>
+    </footer>
+  </div>
+
+  <!-- Markdown Report Modal -->
+  <div id="mdModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="mdModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="mdModalTitle">Clean Markdown Autopsy Report</h3>
+        <button type="button" id="btnCloseMdModal" class="icon-btn" aria-label="Close modal">&times;</button>
+      </div>
+      <textarea id="mdReportTextarea" class="md-textarea" readonly spellcheck="false"></textarea>
+      <div class="modal-foot">
+        <button type="button" id="btnCopyMd" class="btn btn-ghost">Copy to Clipboard</button>
+        <button type="button" id="btnDownloadMd" class="btn btn-ink">Download .md File</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
